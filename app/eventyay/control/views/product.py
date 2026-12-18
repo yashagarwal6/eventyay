@@ -994,11 +994,13 @@ class QuotaView(EventPermissionRequiredMixin, ChartContainingView, DetailView):
             {
                 'label': gettext('Paid orders'),
                 'value': qa.count_paid_orders[self.object],
+                'category': 'paid',
                 'sum': True,
             },
             {
                 'label': gettext('Pending orders'),
                 'value': qa.count_pending_orders[self.object],
+                'category': 'pending',
                 'sum': True,
             },
         ]
@@ -1015,11 +1017,13 @@ class QuotaView(EventPermissionRequiredMixin, ChartContainingView, DetailView):
             {
                 'label': gettext('Vouchers and waiting list reservations'),
                 'value': qa.count_vouchers[self.object],
+                'category': 'vouchers',
                 'sum': True,
             },
             {
                 'label': gettext("Current user's carts"),
                 'value': qa.count_cart[self.object],
+                'category': 'carts',
                 'sum': True,
             },
         ]
@@ -1031,6 +1035,7 @@ class QuotaView(EventPermissionRequiredMixin, ChartContainingView, DetailView):
             {
                 'label': gettext('Available quota'),
                 'value': s,
+                'category': 'available',
                 'sum': False,
                 'strong': True,
             }
@@ -1056,7 +1061,14 @@ class QuotaView(EventPermissionRequiredMixin, ChartContainingView, DetailView):
         for d in data:
             if isinstance(d.get('value', 0), int) and d.get('value', 0) < 0:
                 d['value_abs'] = abs(d['value'])
-        ctx['quota_chart_data'] = json.dumps([r for r in data if r.get('sum') and r['value'] >= 0])
+        chart = [row for row in data if 'category' in row and isinstance(row['value'], int) and row['value'] > 0]
+        # Exit scans release capacity but do not distinguish paid from pending orders.
+        if self.object.release_after_exit and (exited := qa.count_exited_orders[self.object]):
+            orders = qa.count_paid_orders[self.object] + qa.count_pending_orders[self.object] - exited
+            chart = [row for row in chart if row['category'] not in ('paid', 'pending')]
+            if orders > 0:
+                chart.insert(0, {'label': gettext('Orders'), 'value': orders, 'category': 'orders'})
+        ctx['quota_chart_data'] = json.dumps(chart) if chart else None
         ctx['quota_table_rows'] = list(data)
         ctx['quota_overbooked'] = sum_values - self.object.size if self.object.size is not None else 0
 

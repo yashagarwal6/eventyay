@@ -1,21 +1,25 @@
-/*globals $, Morris, gettext*/
-$(function () {
-    if (!$("#quota-stats").length) {
+/*globals $, Morris*/
+document.addEventListener('DOMContentLoaded', () => {
+    const chart = document.getElementById('quota_chart');
+    if (!chart) {
         return;
     }
 
-    $(".chart").css("height", "250px");
+    const colors = {
+        paid: '#0044CC',
+        orders: '#0044CC',
+        pending: '#0088CC',
+        vouchers: '#BD362F',
+        carts: '#F89406',
+        available: '#51A351'
+    };
+    const data = JSON.parse(document.getElementById('quota-chart-data').textContent);
+    chart.style.height = '250px';
     new Morris.Donut({
-        element: 'quota_chart',
-        data: JSON.parse($("#quota-chart-data").html()),
+        element: chart.id,
+        data,
         resize: true,
-        colors: [
-            '#0044CC', // paid
-            '#0088CC', // pending
-            '#BD362F', // vouchers
-            '#F89406', // carts
-            '#51A351' // available
-        ]
+        colors: data.map(row => colors[row.category])
     });
 });
 

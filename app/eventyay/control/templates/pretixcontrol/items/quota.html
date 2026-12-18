@@ -47,10 +47,12 @@
     <div class="row" id="quota-stats">
         <div class="col-md-5 col-xs-12">
             <legend>{% trans "Usage overview" %}</legend>
-            <div class="chart" id="quota_chart">
-
-            </div>
-            <script type="application/json" id="quota-chart-data">{{ quota_chart_data|escapejson }}</script>
+            {% if quota_chart_data %}
+                <div class="chart" id="quota_chart"></div>
+                <script type="application/json" id="quota-chart-data">{{ quota_chart_data|escapejson }}</script>
+            {% else %}
+                <p>{% trans "Nothing sold or reserved yet" %}</p>
+            {% endif %}
         </div>
         <div class="col-md-5 col-xs-12">
             <legend>{% trans "Availability calculation" %}</legend>
